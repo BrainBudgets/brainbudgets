@@ -1,0 +1,33 @@
+{
+  "name": "mental-health-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "lint": "turbo lint",
+    "type-check": "turbo type-check",
+    "clean": "turbo clean",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
+    "setup:db": "node scripts/setup-database.js",
+    "db:generate": "npm run db:generate -w @mental-health/database",
+    "db:push": "npm run db:push -w @mental-health/database",
+    "db:migrate": "npm run db:migrate -w @mental-health/database",
+    "db:studio": "npm run db:studio -w @mental-health/database"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  },
+  "packageManager": "npm@10.9.2",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "dependencies": {
+    "expo-asset": "~11.0.5",
+    "node-fetch": "^2.7.0"
+  }
+}

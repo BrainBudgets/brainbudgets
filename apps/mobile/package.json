@@ -1,0 +1,50 @@
+{
+  "name": "@mental-health/mobile",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "lint": "eslint . --ext .ts,.tsx",
+    "type-check": "tsc --noEmit",
+    "dev": "expo start"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~5.0.4",
+    "@mental-health/api": "*",
+    "@mental-health/types": "*",
+    "@mental-health/ui": "*",
+    "@react-native-async-storage/async-storage": "2.1.2",
+    "@react-navigation/bottom-tabs": "^7.4.6",
+    "@react-navigation/native": "^7.0.14",
+    "@react-navigation/stack": "^7.4.7",
+    "@tanstack/react-query": "^5.64.0",
+    "@trpc/client": "^11.5.0",
+    "@trpc/react-query": "^11.5.0",
+    "expo": "^53.0.22",
+    "expo-asset": "~11.1.7",
+    "expo-constants": "~17.1.7",
+    "expo-dev-client": "~5.2.4",
+    "expo-device": "~7.1.4",
+    "expo-notifications": "~0.31.4",
+    "expo-secure-store": "~14.2.4",
+    "expo-status-bar": "~2.2.3",
+    "react": "^18.3.1",
+    "react-native": "0.79.5",
+    "react-native-gesture-handler": "~2.24.0",
+    "react-native-reanimated": "~3.17.4",
+    "react-native-safe-area-context": "5.4.0",
+    "react-native-screens": "~4.11.1",
+    "react-native-svg": "15.11.2",
+    "react-native-web": "^0.20.0",
+    "superjson": "^2.2.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@types/react": "^18.3.24",
+    "typescript": "~5.8.3"
+  },
+  "private": true
+}

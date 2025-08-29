@@ -1,0 +1,22 @@
+{
+  "name": "@mental-health/auth",
+  "version": "1.0.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mental-health/database": "*",
+    "@mental-health/types": "*",
+    "bcryptjs": "^2.4.3",
+    "next-auth": "^4.24.11"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm init:*)",
+      "Bash(npm install:*)",
+      "Bash(pnpm:*)",
+      "Bash(npx create-turbo:*)",
+      "Bash(npx prisma generate:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm run lint)",
+      "Bash(npm run type-check:*)",
+      "Bash(npm run dev:*)",
+      "Bash(curl:*)",
+      "Bash(copy:*)",
+      "Bash(npx expo start:*)",
+      "Bash(npx prisma db push:*)",
+      "Bash(npm start)",
+      "Bash(node:*)",
+      "Bash(npx react-native start:*)",
+      "Bash(npx tsx:*)",
+      "Bash(taskkill:*)",
+      "Bash(timeout:*)",
+      "Bash(npx prisma:*)",
+      "Bash(del \"src\\screens\\AssessmentScreen.tsx\")",
+      "Bash(del \"src\\screens\\AssessmentListScreen.tsx\")",
+      "Bash(npm run seed:*)",
+      "Bash(dir:*)",
+      "Bash(npx tsc:*)",
+      "Bash(del \"check-assessments.js\" \"test-micro-endpoint.js\")",
+      "Bash(start-api.bat)",
+      "Bash(cmd /c:*)",
+      "Bash(npx nodemon:*)",
+      "Bash(npx expo install:*)",
+      "Bash(start http://localhost:8081)",
+      "Bash(npx kill-port:*)"
+    ],
+    "deny": [],
+    "ask": [],
+    "additionalDirectories": [
+      "C:\\Users\\jeffs",
+      "C:\\mnt\\c\\Users\\jeffs\\Projects\\mental_health_app\\apps"
+    ]
+  }
+}

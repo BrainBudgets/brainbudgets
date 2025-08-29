@@ -1,0 +1,560 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String          @id @default(cuid())
+  email          String          @unique
+  password       String
+  name           String
+  role           UserRole
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  
+  // Clinical assessment tracking
+  riskLevel      String?         @default("low") // low, moderate, high
+  lastAssessment DateTime?
+  
+  patientProfile   Patient?
+  therapistProfile Therapist?
+  sessions         Session[]
+  events           Event[]
+  wellnessState       UserWellnessState?
+  wellnessAssessments WellnessAssessment[]
+  paq9Assessments     PAQ9Assessment[]
+  gad7Assessments     GAD7Assessment[]
+  
+  // Strategic Micro-Assessment System
+  microAssessmentResponses MicroAssessmentResponse[]
+  assessmentProfile        UserAssessmentProfile?
+  assessmentTriggers       AssessmentTrigger[]
+  
+  // Clinical Assessment Scheduling (as patient)
+  clinicalSchedules        ClinicalAssessmentSchedule[]
+  clinicalCompletions      ClinicalAssessmentCompletion[]
+  
+  // Clinical Assessment Scheduling (as therapist)
+  therapistSchedules       ClinicalAssessmentSchedule[] @relation("TherapistSchedules")
+}
+
+enum UserRole {
+  PATIENT
+  THERAPIST
+  ADMIN
+}
+
+model Patient {
+  id             String         @id @default(cuid())
+  userId         String         @unique
+  user           User           @relation(fields: [userId], references: [id])
+  therapistId    String?
+  therapist      Therapist?     @relation(fields: [therapistId], references: [id])
+  organizationId String?
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
+  
+  assessments    Assessment[]
+  moodEntries    MoodEntry[]
+  appointments   Appointment[]
+  
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Therapist {
+  id             String         @id @default(cuid())
+  userId         String         @unique
+  user           User           @relation(fields: [userId], references: [id])
+  license        String
+  specialties    String[]
+  organizationId String?
+  organization   Organization?  @relation(fields: [organizationId], references: [id])
+  
+  patients       Patient[]
+  appointments   Appointment[]
+  
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Organization {
+  id         String      @id @default(cuid())
+  name       String
+  address    String
+  phone      String
+  email      String
+  
+  therapists Therapist[]
+  patients   Patient[]
+  
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Assessment {
+  id          String           @id @default(cuid())
+  patientId   String
+  patient     Patient          @relation(fields: [patientId], references: [id])
+  type        AssessmentType
+  questions   Json
+  responses   Json
+  score       Float?
+  completedAt DateTime?
+  
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+enum AssessmentType {
+  PHQ9
+  GAD7
+  CUSTOM
+}
+
+model MoodEntry {
+  id         String    @id @default(cuid())
+  patientId  String
+  patient    Patient   @relation(fields: [patientId], references: [id])
+  mood       Int
+  notes      String?
+  activities String[]
+  symptoms   String[]
+  
+  createdAt  DateTime  @default(now())
+}
+
+model Appointment {
+  id          String            @id @default(cuid())
+  patientId   String
+  patient     Patient           @relation(fields: [patientId], references: [id])
+  therapistId String
+  therapist   Therapist         @relation(fields: [therapistId], references: [id])
+  scheduledAt DateTime
+  duration    Int
+  status      AppointmentStatus
+  notes       String?
+  
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Event {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  
+  // Core event data
+  description String
+  timestamp   DateTime  @default(now())
+  
+  // Optional categorization
+  category    String?
+  tags        String[]
+  
+  // AI Analysis (MVP Foundation - Future-Proof)
+  aiAnalysis         Json?     // Stores AI analysis results
+  aiAnalysisVersion  Int?      // Version tracking for AI improvements
+  aiConfidence       Float?    // AI confidence score (0-1)
+  aiAnalyzedAt       DateTime? // When AI analysis was performed
+  
+  // Wellness Impact Calculations
+  wellnessImpact     Json?     // Calculated wellness impacts
+  impactVersion      Int?      // Version tracking for calculation improvements
+  
+  // User Context Snapshot (For Future State-Dependent Calculations)  
+  contextSnapshot    Json?     // User state at time of logging
+  
+  // Legacy fields (maintained for compatibility)
+  evaluated   Boolean   @default(false)
+  evaluation  Json?     // Legacy field - will migrate to aiAnalysis
+  evaluatedAt DateTime?
+  
+  // Assessment connections
+  wellnessAssessments WellnessAssessment[]
+  
+  // Strategic Micro-Assessment connections
+  microAssessmentResponses MicroAssessmentResponse[]
+  assessmentTriggers       AssessmentTrigger[]
+  
+  // Metadata
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([userId, timestamp])
+  @@index([userId, aiAnalysisVersion])
+  @@index([userId, aiAnalyzedAt])
+}
+
+model UserWellnessState {
+  id       String @id @default(cuid())
+  userId   String @unique
+  user     User   @relation(fields: [userId], references: [id])
+  
+  // Wellness scores (0-100) - Foundation for emoji system
+  energy     Float @default(50)
+  mood       Float @default(50) 
+  focus      Float @default(50)
+  connection Float @default(50)
+  balance    Float @default(50)
+  
+  // Tracking
+  lastUpdated DateTime @default(now())
+  version     Int      @default(1)
+  
+  // Future expansion ready
+  metadata   Json? // For advanced calculations later
+  
+  @@index([userId, lastUpdated])
+}
+
+model WellnessAssessment {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  eventId     String?   // Optional link to specific event
+  event       Event?    @relation(fields: [eventId], references: [id])
+  
+  // Assessment data
+  question    String
+  response    Int       // 1-5 scale response
+  category    String    // "energy", "mood", "focus", "connection", "balance"
+  
+  // Context
+  triggerType String?   // "post_event", "random_sample", "scheduled"
+  
+  // Future expansion ready  
+  metadata    Json?     // For clinical integration (PAQ-9/GAD-7)
+  
+  createdAt   DateTime  @default(now())
+  
+  @@index([userId, category])
+  @@index([eventId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model PAQ9Assessment {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  timestamp  DateTime @default(now())
+  
+  // PAQ-9 responses (0-3 scale each)
+  responses  Json     // Store as JSON for flexibility
+  totalScore Int      // Sum of all responses (0-27)
+  severity   String   // none, mild, moderate, moderately-severe, severe
+  
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  @@index([userId, timestamp])
+}
+
+model GAD7Assessment {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  timestamp  DateTime @default(now())
+  
+  // GAD-7 responses (0-3 scale each)  
+  responses  Json     // Store as JSON for flexibility
+  totalScore Int      // Sum of all responses (0-21)
+  severity   String   // none, mild, moderate, severe
+  
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  @@index([userId, timestamp])
+}
+
+// =============================================================================
+// STRATEGIC MICRO-ASSESSMENT SYSTEM
+// Prevents survey fatigue while maximizing clinical validation value
+// =============================================================================
+
+model MicroAssessmentQuestion {
+  id          String   @id @default(cuid())
+  
+  // Question content
+  questionText     String   // "How did that yoga session affect your mood?"
+  category         String   // "energy", "mood", "focus", "connection", "balance"
+  questionType     String   // "activity_impact", "general_state", "trend_check"
+  
+  // Response configuration
+  responseScale    String   // "much_worse_to_much_better", "none_to_extreme", "custom"
+  responseOptions  Json     // Array of response options with clinical mappings
+  
+  // Clinical validation
+  clinicalMapping  Json?    // How responses map to validated instruments
+  validityWindow   Int      // Minutes after activity when question is valid
+  
+  // Targeting rules
+  activityTypes    Json?    // Which activity types this question applies to
+  wellnessStates   Json?    // Which wellness states trigger this question
+  
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  // Relations
+  responses        MicroAssessmentResponse[]
+  triggers         AssessmentTrigger[]
+}
+
+model MicroAssessmentResponse {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  questionId       String
+  question         MicroAssessmentQuestion @relation(fields: [questionId], references: [id])
+  
+  // Response data
+  numericResponse  Int      // 1-5 scale response
+  responseLabel    String   // "Much better", "Same", "Worse", etc.
+  
+  // Context when asked
+  eventId          String?  // If triggered by specific activity
+  event            Event?   @relation(fields: [eventId], references: [id])
+  predictedImpact  Float?   // What we predicted vs what user reported
+  actualImpact     Float    // User's reported impact (-5 to +5 scale)
+  
+  // Validation context
+  wellnessStateSnapshot Json // User's wellness state when asked
+  timingData           Json  // When asked relative to activity
+  environmentalContext Json? // Additional context (time of day, etc.)
+  
+  // Processing results
+  impactValidation     Json? // How response validates/contradicts prediction
+  personalCalibration  Json? // Adjustments to personal model
+  populationContribution Json? // Anonymous contribution to population learning
+  
+  // Metadata
+  responseTime         Int?     // Seconds taken to respond
+  confidence           String?  // User's confidence in their response
+  notes               String?  // Optional user notes
+  
+  createdAt           DateTime @default(now())
+  respondedAt         DateTime @default(now())
+  
+  @@index([userId, questionId])
+  @@index([eventId])
+  @@index([createdAt])
+}
+
+model AssessmentTrigger {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  questionId       String
+  question         MicroAssessmentQuestion @relation(fields: [questionId], references: [id])
+  
+  // Trigger logic
+  triggerType      String   // "new_activity", "high_impact", "random_sample", "drift_detection", "crisis_screen"
+  priority         Int      // Higher priority shown first (1=urgent, 5=low)
+  
+  // Trigger context
+  eventId          String?  // If triggered by specific activity
+  event            Event?   @relation(fields: [eventId], references: [id])
+  triggerReason    Json     // Why this trigger was created
+  
+  // Timing and expiration
+  scheduledFor     DateTime? // When to show (null = immediate)
+  expiresAt        DateTime  // Auto-expire old triggers
+  validFrom        DateTime @default(now())
+  validUntil       DateTime
+  
+  // User preferences
+  respectedCap     Boolean  @default(true) // Respects user weekly frequency cap
+  bypassReason     String?  // If bypassing frequency cap (e.g., "crisis_detection")
+  
+  // State tracking
+  status           String   @default("pending") // pending, shown, responded, expired, cancelled
+  shownAt          DateTime?
+  respondedAt      DateTime?
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  @@index([userId, status, priority])
+  @@index([scheduledFor])
+  @@index([expiresAt])
+}
+
+model UserAssessmentProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id])
+  
+  // Frequency preferences and caps
+  weeklyCapFree    Int      @default(2)   // Max questions per week (free tier)
+  weeklyCapPremium Int      @default(10)  // Max questions per week (premium)
+  currentWeeklyCount Int    @default(0)   // Current week's question count
+  weekStartDate    DateTime @default(now())
+  
+  // User preferences
+  timingPreference String   @default("immediate") // "immediate", "end_of_day", "weekly_batch"
+  preferredTimes   Json     // Array of preferred hours [9, 12, 15, 18]
+  maxPerDay        Int      @default(1)
+  
+  // Engagement tracking
+  totalResponses   Int      @default(0)
+  responseRate     Float    @default(1.0) // Percentage of shown questions answered
+  avgResponseTime  Int?     // Average seconds to respond
+  
+  // Quality metrics
+  consistencyScore Float    @default(0.5) // How consistent user responses are
+  calibrationProgress Float @default(0.0) // Progress toward personal calibration
+  
+  // Personalization data
+  personalMultipliers Json? // Category-specific response multipliers
+  peakResponseTimes   Json? // When user is most responsive
+  avoidancePatterns   Json? // What user tends to avoid
+  
+  // Admin controls
+  isPaused         Boolean  @default(false)
+  pauseReason      String?
+  pausedUntil      DateTime?
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  // Clinical assessment schedules
+  clinicalSchedules ClinicalAssessmentSchedule[]
+  
+  @@index([userId])
+}
+
+// =============================================================================
+// CLINICAL ASSESSMENT SCHEDULING SYSTEM
+// Therapist-driven scheduling for PAQ-9/GAD-7 completion
+// =============================================================================
+
+model ClinicalAssessmentSchedule {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id])
+  profileId         String
+  profile           UserAssessmentProfile @relation(fields: [profileId], references: [id])
+  therapistId       String?  // Therapist who set this schedule
+  therapist         User?    @relation("TherapistSchedules", fields: [therapistId], references: [id])
+  
+  // Schedule configuration
+  assessmentType    String   // "PAQ9", "GAD7", "COMBINED"
+  frequencyDays     Int      // How often to complete (e.g., 60 days)
+  
+  // Current cycle tracking
+  cycleStartDate    DateTime @default(now())
+  cycleEndDate      DateTime // When current cycle must be completed
+  nextCycleDate     DateTime // When next cycle starts
+  
+  // Completion requirements
+  requiredQuestions Json     // Array of question categories needed for complete assessment
+  validityPeriodDays Int     @default(14) // How long each question response is valid
+  
+  // Progress tracking
+  currentProgress   Json     // Track which questions have been answered and when
+  completionStatus  String   @default("in_progress") // "in_progress", "completed", "overdue", "paused"
+  lastCompletedAt   DateTime?
+  
+  // Distribution strategy
+  distributionStrategy String @default("even") // "even", "front_loaded", "therapist_specified"
+  targetQuestionsPerWeek Int? // For even distribution
+  
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Relations
+  scheduledQuestions ScheduledAssessmentQuestion[]
+  completions        ClinicalAssessmentCompletion[]
+  
+  @@index([userId, assessmentType])
+  @@index([cycleEndDate, completionStatus])
+}
+
+model ScheduledAssessmentQuestion {
+  id              String   @id @default(cuid())
+  scheduleId      String
+  schedule        ClinicalAssessmentSchedule @relation(fields: [scheduleId], references: [id])
+  
+  // Question details
+  questionCategory String   // "mood", "energy", "anxiety", etc.
+  questionType     String   // "paq9_item_1", "gad7_item_3", etc.
+  questionText     String
+  responseScale    Json     // Response options specific to clinical instrument
+  
+  // Scheduling
+  idealAskDate     DateTime // When we ideally want to ask this
+  validUntil       DateTime // When this question becomes stale
+  priority         Int      @default(5) // 1=urgent, 5=can wait
+  
+  // Status
+  status           String   @default("pending") // "pending", "asked", "responded", "expired"
+  askedAt          DateTime?
+  respondedAt      DateTime?
+  
+  // Response tracking
+  responseValue    Int?     // User's numeric response
+  responseLabel    String?  // User's response label
+  triggerMethod    String?  // "micro_assessment", "scheduled_batch", "therapist_prompt"
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  @@index([scheduleId, status])
+  @@index([idealAskDate, priority])
+  @@index([validUntil])
+}
+
+model ClinicalAssessmentCompletion {
+  id              String   @id @default(cuid())
+  scheduleId      String
+  schedule        ClinicalAssessmentSchedule @relation(fields: [scheduleId], references: [id])
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  
+  // Completion details
+  assessmentType  String   // "PAQ9", "GAD7", "COMBINED"
+  totalScore      Int?     // Final calculated score
+  severity        String?  // Clinical severity level
+  completedAt     DateTime
+  
+  // Quality metrics
+  questionsFresh  Int      // How many questions were within validity period
+  questionsStale  Int      // How many questions were beyond validity period
+  avgResponseTime Float?   // Average time to respond across all questions
+  
+  // Clinical data
+  responses       Json     // All responses that contributed to this completion
+  clinicalNotes   String?  // Therapist notes if any
+  flaggedForReview Boolean @default(false)
+  
+  // Metadata
+  cycleNumber     Int      // Which cycle this represents for the user
+  distributionQuality Float? // How well questions were distributed over time
+  
+  createdAt       DateTime @default(now())
+  
+  @@index([userId, assessmentType])
+  @@index([completedAt])
+}
