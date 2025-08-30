@@ -6,6 +6,19 @@ import { WellnessService } from "../services/wellness";
 import { AssessmentService } from "../services/assessment";
 import { microAssessmentService } from "../services/microAssessment";
 import { clinicalSchedulingService } from "../services/clinicalScheduling";
+import { aiAnalysisCacheService } from "../services/aiAnalysisCache";
+
+// Helper functions for tag analytics
+function calculateTagImpactScore(impactPattern: { positive: number; negative: number; neutral: number }): number {
+  const total = impactPattern.positive + impactPattern.negative + impactPattern.neutral;
+  if (total === 0) return 0;
+  return (impactPattern.positive - impactPattern.negative) / total;
+}
+
+function average(numbers: number[]): number {
+  if (numbers.length === 0) return 0;
+  return numbers.reduce((sum, num) => sum + num, 0) / numbers.length;
+}
 
 export const eventRouter = router({
   create: protectedProcedure
@@ -319,5 +332,262 @@ export const eventRouter = router({
   checkQuestionStaleness: protectedProcedure
     .mutation(async ({ ctx }) => {
       return clinicalSchedulingService.checkQuestionStaleness(ctx.user.id);
+    }),
+
+  getActivityStats: protectedProcedure
+    .input(z.object({
+      activitySignature: z.string().optional(),
+      activityType: z.string().optional(), // Keep for backward compatibility
+      timeframe: z.enum(['week', 'month', 'year', 'all']).default('all')
+    }))
+    .query(async ({ ctx, input }) => {
+      const { activitySignature, activityType, timeframe } = input;
+      
+      // Use activitySignature if provided, otherwise fall back to activityType
+      const searchKey = activitySignature || activityType;
+      const searchPath = activitySignature ? ['activitySignature'] : ['activityType'];
+      
+      // Calculate date range
+      let startDate: Date | undefined;
+      const now = new Date();
+      
+      switch (timeframe) {
+        case 'week':
+          startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          break;
+        case 'month':
+          startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          break;
+        case 'year':
+          startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+          break;
+        // 'all' uses undefined startDate
+      }
+
+      const whereClause: any = {
+        userId: ctx.user.id,
+        aiAnalysis: {
+          path: searchPath,
+          equals: searchKey
+        }
+      };
+
+      if (startDate) {
+        whereClause.timestamp = { gte: startDate };
+      }
+
+      const [totalCount, events] = await Promise.all([
+        ctx.prisma.event.count({ where: whereClause }),
+        ctx.prisma.event.findMany({
+          where: whereClause,
+          select: {
+            id: true,
+            description: true,
+            timestamp: true,
+            category: true,
+            createdAt: true
+          },
+          orderBy: { timestamp: 'desc' }
+        })
+      ]);
+
+      // Group events by date for calendar view
+      const eventsByDate: Record<string, number> = {};
+      events.forEach(event => {
+        const dateKey = event.timestamp.toISOString().split('T')[0];
+        eventsByDate[dateKey] = (eventsByDate[dateKey] || 0) + 1;
+      });
+
+      return {
+        totalCount,
+        timeframeCount: events.length,
+        activityType: activityType || 'unknown', 
+        activitySignature: activitySignature || 'unknown',
+        searchKey,
+        timeframe,
+        eventsByDate,
+        recentEvents: events.slice(0, 10) // Last 10 for quick reference
+      };
+    }),
+
+  // AI Cache Management Endpoints
+  getCacheStats: protectedProcedure
+    .query(async ({ ctx }) => {
+      // Only allow admin users to view cache stats (you might want to add role checking)
+      return aiAnalysisCacheService.getCacheStats();
+    }),
+
+  cleanupCache: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      // Only allow admin users to cleanup cache (you might want to add role checking)
+      await aiAnalysisCacheService.cleanupCache();
+      return { success: true, message: 'Cache cleanup completed' };
+    }),
+
+  // Tag Analytics Endpoints
+  getTagInsights: protectedProcedure
+    .input(z.object({ 
+      days: z.number().min(1).max(365).default(30),
+      limit: z.number().min(5).max(50).default(20) 
+    }))
+    .query(async ({ ctx, input }) => {
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - input.days);
+
+      // Get events with tags from the time period
+      const events = await ctx.prisma.event.findMany({
+        where: {
+          userId: ctx.user.id,
+          createdAt: { gte: startDate },
+          tags: {
+            isEmpty: false
+          }
+        },
+        select: {
+          tags: true,
+          category: true,
+          wellnessImpact: true,
+          aiConfidence: true,
+          createdAt: true
+        }
+      });
+
+      // Analyze tag patterns
+      const tagFrequency: Record<string, number> = {};
+      const tagImpacts: Record<string, { positive: number; negative: number; neutral: number }> = {};
+      const tagsByCategory: Record<string, string[]> = {};
+      
+      events.forEach(event => {
+        if (!event.tags) return;
+        
+        const tags = Array.isArray(event.tags) ? event.tags : [];
+        const category = event.category || 'other';
+        
+        tags.forEach(tag => {
+          // Track frequency
+          tagFrequency[tag] = (tagFrequency[tag] || 0) + 1;
+          
+          // Track impact patterns
+          if (!tagImpacts[tag]) {
+            tagImpacts[tag] = { positive: 0, negative: 0, neutral: 0 };
+          }
+          
+          if (event.wellnessImpact) {
+            const impact = event.wellnessImpact as any;
+            const totalImpact = Object.values(impact).reduce((sum: number, val: any) => sum + (val || 0), 0) / Object.keys(impact).length;
+            
+            if (totalImpact > 2) tagImpacts[tag].positive++;
+            else if (totalImpact < -2) tagImpacts[tag].negative++;
+            else tagImpacts[tag].neutral++;
+          }
+          
+          // Track by category
+          if (!tagsByCategory[category]) tagsByCategory[category] = [];
+          tagsByCategory[category].push(tag);
+        });
+      });
+
+      // Sort tags by frequency and get top ones
+      const topTags = Object.entries(tagFrequency)
+        .sort(([,a], [,b]) => b - a)
+        .slice(0, input.limit)
+        .map(([tag, count]) => ({
+          tag,
+          count,
+          impactPattern: tagImpacts[tag] || { positive: 0, negative: 0, neutral: 0 },
+          impactScore: calculateTagImpactScore(tagImpacts[tag] || { positive: 0, negative: 0, neutral: 0 })
+        }));
+
+      // Clean up category tags (remove duplicates)
+      const categoryTags = Object.fromEntries(
+        Object.entries(tagsByCategory).map(([category, tags]) => [
+          category,
+          [...new Set(tags)].slice(0, 10) // Top 10 unique tags per category
+        ])
+      );
+
+      return {
+        topTags,
+        categoryTags,
+        totalEvents: events.length,
+        timeframe: input.days,
+        totalUniqueTags: Object.keys(tagFrequency).length
+      };
+    }),
+
+  getTagWellnessCorrelations: protectedProcedure
+    .input(z.object({ 
+      days: z.number().min(7).max(90).default(30) 
+    }))
+    .query(async ({ ctx, input }) => {
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - input.days);
+
+      const events = await ctx.prisma.event.findMany({
+        where: {
+          userId: ctx.user.id,
+          createdAt: { gte: startDate },
+          wellnessImpact: { not: Prisma.JsonNull },
+          tags: {
+            isEmpty: false
+          }
+        },
+        select: {
+          tags: true,
+          wellnessImpact: true,
+          aiConfidence: true
+        }
+      });
+
+      // Calculate correlations between tags and wellness dimensions
+      const tagWellnessData: Record<string, {
+        energy: number[];
+        mood: number[];
+        focus: number[];
+        connection: number[];
+        balance: number[];
+        count: number;
+      }> = {};
+
+      events.forEach(event => {
+        if (!event.tags || !event.wellnessImpact) return;
+        
+        const tags = Array.isArray(event.tags) ? event.tags : [];
+        const impact = event.wellnessImpact as any;
+        
+        tags.forEach(tag => {
+          if (!tagWellnessData[tag]) {
+            tagWellnessData[tag] = {
+              energy: [], mood: [], focus: [], connection: [], balance: [], count: 0
+            };
+          }
+          
+          tagWellnessData[tag].energy.push(impact.energy || 0);
+          tagWellnessData[tag].mood.push(impact.mood || 0);
+          tagWellnessData[tag].focus.push(impact.focus || 0);
+          tagWellnessData[tag].connection.push(impact.connection || 0);
+          tagWellnessData[tag].balance.push(impact.balance || 0);
+          tagWellnessData[tag].count++;
+        });
+      });
+
+      // Calculate averages and filter for meaningful data
+      const correlations = Object.entries(tagWellnessData)
+        .filter(([, data]) => data.count >= 2) // At least 2 occurrences
+        .map(([tag, data]) => ({
+          tag,
+          averageImpact: {
+            energy: average(data.energy),
+            mood: average(data.mood),
+            focus: average(data.focus),
+            connection: average(data.connection),
+            balance: average(data.balance)
+          },
+          occurrences: data.count,
+          confidence: Math.min(data.count / 5, 1) // Confidence increases with more data
+        }))
+        .sort((a, b) => b.occurrences - a.occurrences);
+
+      return correlations;
     }),
 });

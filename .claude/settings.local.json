@@ -32,7 +32,8 @@
       "Bash(npx nodemon:*)",
       "Bash(npx expo install:*)",
       "Bash(start http://localhost:8081)",
-      "Bash(npx kill-port:*)"
+      "Bash(npx kill-port:*)",
+      "Bash(del \"packages\\database\\check_questions.js\")"
     ],
     "deny": [],
     "ask": [],

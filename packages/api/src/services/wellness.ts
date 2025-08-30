@@ -1,5 +1,6 @@
 import { PrismaClient } from '@mental-health/database';
-import { analyzeEvent, EventAnalysis } from './openai';
+import { EventAnalysis } from './openai';
+import { AIAnalysisCacheService } from './aiAnalysisCache';
 
 export interface WellnessUpdate {
   energy: number;
@@ -10,7 +11,11 @@ export interface WellnessUpdate {
 }
 
 export class WellnessService {
-  constructor(private prisma: PrismaClient) {}
+  private cacheService: AIAnalysisCacheService;
+
+  constructor(private prisma: PrismaClient) {
+    this.cacheService = new AIAnalysisCacheService(prisma);
+  }
 
   async updateWellnessState(userId: string, impact: WellnessUpdate): Promise<void> {
     const currentState = await this.prisma.userWellnessState.findUnique({
@@ -84,16 +89,22 @@ export class WellnessService {
       where: { userId: event.userId }
     });
 
-    // Analyze the event
-    const analysis = await analyzeEvent(event.description, {
+    // Analyze the event (with caching)
+    const analysis = await this.cacheService.getOrCreateAnalysis(event.description, {
       currentWellness: userWellnessState
     });
+
+    // Add activity signature to the analysis for granular activity tracking
+    const enhancedAnalysis = {
+      ...analysis,
+      activitySignature: this.createActivitySignature(analysis)
+    };
 
     // Update the event with analysis results
     await this.prisma.event.update({
       where: { id: eventId },
       data: {
-        aiAnalysis: analysis as any,
+        aiAnalysis: enhancedAnalysis as any,
         aiAnalysisVersion: 1,
         aiConfidence: analysis.confidence,
         aiAnalyzedAt: new Date(),
@@ -113,7 +124,41 @@ export class WellnessService {
     await this.updateWellnessState(event.userId, analysis.wellnessImpact);
     
     // Return the analysis for the micro-assessment trigger check
-    return analysis;
+    return enhancedAnalysis;
+  }
+
+  /**
+   * Creates a more granular activity signature by combining multiple AI analysis fields
+   * This prevents generic classifications like "exercise" from masking specific activities
+   */
+  private createActivitySignature(aiAnalysis: any): string {
+    const activityType = aiAnalysis.activityType || 'unknown';
+    const detailedAnalysis = aiAnalysis.detailedAnalysis || {};
+    
+    // Extract key differentiating factors
+    const environment = detailedAnalysis.environment || 'unknown';
+    const duration = detailedAnalysis.duration || 'unknown';
+    const groupSize = detailedAnalysis.groupSize || 'unknown';
+    
+    // For physical activities, include physical intensity to differentiate
+    const physicalIntensity = detailedAnalysis.intensityComponents?.physical || 0;
+    const physicalLevel = physicalIntensity >= 7 ? 'high' : physicalIntensity >= 4 ? 'moderate' : 'low';
+    
+    // Create signature based on activity type
+    if (activityType === 'exercise') {
+      // For exercise, differentiate by environment, intensity, and duration
+      return `exercise_${environment}_${physicalLevel}_${duration}`;
+    } else if (activityType === 'work') {
+      // For work, differentiate by environment and group dynamics
+      return `work_${environment}_${groupSize}`;
+    } else if (activityType === 'social') {
+      // For social, differentiate by relationship type and group size
+      const relationshipType = detailedAnalysis.relationshipType || 'unknown';
+      return `social_${relationshipType}_${groupSize}`;
+    } else {
+      // For other activities, use basic differentiation
+      return `${activityType}_${environment}_${groupSize}`;
+    }
   }
 
   async getUserWellnessState(userId: string) {

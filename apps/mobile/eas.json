@@ -1,13 +1,14 @@
 {
   "cli": {
-    "version": ">= 13.4.2"
+    "version": ">= 13.4.2",
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
       "developmentClient": true,
       "distribution": "internal",
       "ios": {
-        "resourceClass": "m1-medium"
+        "resourceClass": "m-medium"
       }
     },
     "preview": {

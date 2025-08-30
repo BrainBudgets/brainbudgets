@@ -10,8 +10,10 @@ import {
   Alert,
 } from 'react-native';
 import { trpc } from '../lib/trpc';
+import { queryClient } from '../lib/queryClient';
 import { getEmojiWellnessState, EmojiWellnessState } from '../utils/emojiWellness';
 import ProgressBar from '../components/ProgressBar';
+import TagInsights from '../components/TagInsights';
 import { getRecommendedEventsForCategory, RecommendedEvent, getDifficultyColor, getImpactColor } from '../utils/recommendedEvents';
 
 const { width } = Dimensions.get('window');
@@ -22,12 +24,64 @@ export default function WellnessScreen() {
   const [recommendedEvents, setRecommendedEvents] = useState<RecommendedEvent[]>([]);
   const [showCategoryHistoryModal, setShowCategoryHistoryModal] = useState(false);
   const [selectedCategoryHistory, setSelectedCategoryHistory] = useState<string>('');
+  const [forceRenderKey, setForceRenderKey] = useState(0);
+  const [lastRefreshTime, setLastRefreshTime] = useState(Date.now());
 
-  const { data: wellnessState } = trpc.wellness.getWellnessState.useQuery();
-  const { data: insights } = trpc.wellness.getInsights.useQuery({ days: 7 });
-  const { data: history } = trpc.wellness.getWellnessHistory.useQuery({ days: 2 }); // Get yesterday's data for momentum
-  const { data: categoryHistory } = trpc.wellness.getWellnessHistory.useQuery({ days: 30 });
-  const { data: assessmentHistory } = trpc.wellness.getMicroAssessments.useQuery({ days: 30 });
+  const { data: wellnessState, isLoading: wellnessLoading, dataUpdatedAt: wellnessUpdatedAt, refetch: refetchWellnessState } = trpc.wellness.getWellnessState.useQuery(undefined, {
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: 5000, // Auto-refresh every 5 seconds like EventScreen
+    staleTime: 0
+  });
+  const { data: insights, isLoading: insightsLoading, dataUpdatedAt: insightsUpdatedAt, refetch: refetchInsights } = trpc.wellness.getInsights.useQuery({ days: 7 }, {
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: 5000,
+    staleTime: 0
+  });
+  const { data: history, isLoading: historyLoading, dataUpdatedAt: historyUpdatedAt, refetch: refetchHistory } = trpc.wellness.getWellnessHistory.useQuery({ days: 2 }, {
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: 5000,
+    staleTime: 0
+  }); // Get yesterday's data for momentum
+  const { data: categoryHistory, isLoading: categoryLoading, dataUpdatedAt: categoryUpdatedAt, refetch: refetchCategoryHistory } = trpc.wellness.getWellnessHistory.useQuery({ days: 30 }, {
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: 5000,
+    staleTime: 0
+  });
+  const { data: assessmentHistory, isLoading: assessmentLoading, dataUpdatedAt: assessmentUpdatedAt, refetch: refetchAssessmentHistory } = trpc.wellness.getMicroAssessments.useQuery({ days: 30 }, {
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: 5000,
+    staleTime: 0
+  });
+  
+  // Get tRPC utils at component level (not inside callbacks)
+  const utils = trpc.useUtils();
+  
+  // Log data updates for debugging
+  React.useEffect(() => {
+    console.log('WellnessScreen: wellnessState data updated at:', new Date(wellnessUpdatedAt).toISOString());
+    console.log('WellnessScreen: wellnessState value:', wellnessState);
+  }, [wellnessUpdatedAt, wellnessState]);
+  
+  React.useEffect(() => {
+    console.log('WellnessScreen: insights data updated at:', new Date(insightsUpdatedAt).toISOString());
+  }, [insightsUpdatedAt]);
+  
+  React.useEffect(() => {
+    console.log('WellnessScreen: history data updated at:', new Date(historyUpdatedAt).toISOString());
+  }, [historyUpdatedAt]);
+  
+  React.useEffect(() => {
+    console.log('WellnessScreen: categoryHistory data updated at:', new Date(categoryUpdatedAt).toISOString());
+  }, [categoryUpdatedAt]);
+  
+  React.useEffect(() => {
+    console.log('WellnessScreen: assessmentHistory data updated at:', new Date(assessmentUpdatedAt).toISOString());
+  }, [assessmentUpdatedAt]);
   
   // Debug: Check if wellnessSnapshot is in the data
   if (assessmentHistory && assessmentHistory.length > 0) {
@@ -36,14 +90,70 @@ export default function WellnessScreen() {
   }
   
   const createEventMutation = trpc.event.create.useMutation({
-    onSuccess: () => {
+    onSuccess: async () => {
+      console.log('Event created successfully - starting data refresh...');
       Alert.alert('Success', 'Event logged successfully!');
       setShowRecommendationsModal(false);
+      
+      // Direct refetch approach like EventScreen - simple and effective
+      console.log('Force immediate refresh of wellness data...');
+      await refetchWellnessState();
+      await refetchInsights();
+      await refetchHistory();
+      await refetchCategoryHistory();
+      await refetchAssessmentHistory();
+      
+      // Force component state change to trigger re-render
+      setLastRefreshTime(Date.now());
+      setForceRenderKey(prev => prev + 1);
+      
+      console.log('All wellness data refreshed successfully');
     },
     onError: (error) => {
       Alert.alert('Error', 'Failed to log event: ' + error.message);
     },
   });
+
+  const resetWellnessMutation = trpc.wellness.resetWellnessValues.useMutation({
+    onMutate: () => {
+      console.log('🔧 Reset mutation starting...');
+    },
+    onSuccess: async () => {
+      console.log('🔧 Wellness values reset successfully - refreshing data...');
+      Alert.alert('Success', 'Wellness values reset to 50!');
+      
+      // Refresh all wellness data to show the reset values
+      await refetchWellnessState();
+      await refetchInsights();
+      await refetchHistory();
+      await refetchCategoryHistory();
+      await refetchAssessmentHistory();
+      
+      // Force component state change to trigger re-render
+      setLastRefreshTime(Date.now());
+      setForceRenderKey(prev => prev + 1);
+      
+      console.log('🔧 All wellness data refreshed after reset');
+    },
+    onError: (error) => {
+      console.log('🔧 Reset mutation failed:', error);
+      Alert.alert('Error', 'Failed to reset wellness values: ' + error.message);
+    },
+  });
+
+  const handleResetWellnessValues = () => {
+    console.log('🔧 Reset button clicked!');
+    const confirmed = confirm(
+      'Reset Wellness Values\n\nThis will reset all your wellness values (Mood, Energy, Focus, Connection, Balance) back to 50. This action is for testing purposes.\n\nContinue?'
+    );
+    
+    if (confirmed) {
+      console.log('🔧 Reset confirmed - calling mutation');
+      resetWellnessMutation.mutate();
+    } else {
+      console.log('🔧 Reset cancelled');
+    }
+  };
 
   if (!wellnessState) {
     return (
@@ -228,7 +338,7 @@ export default function WellnessScreen() {
 
   return (
     <>
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView key={forceRenderKey} style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Header: Overall Wellness Status */}
       <View style={[styles.section, styles.headerSection]}>
         <Text style={styles.headerTitle}>Your Wellness Today</Text>
@@ -277,6 +387,23 @@ export default function WellnessScreen() {
             ))}
           </View>
         </View>
+      </View>
+
+      {/* Development Tools - Reset Button */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>🔧 Development Tools</Text>
+        <TouchableOpacity
+          style={styles.resetButton}
+          onPress={handleResetWellnessValues}
+          disabled={resetWellnessMutation.isLoading}
+        >
+          <Text style={styles.resetButtonText}>
+            {resetWellnessMutation.isLoading ? 'Resetting...' : 'Reset All Values to 50'}
+          </Text>
+        </TouchableOpacity>
+        <Text style={styles.resetDescription}>
+          This will reset all wellness values (Mood, Energy, Focus, Connection, Balance) to 50 for testing purposes.
+        </Text>
       </View>
 
       {/* Focus Areas - Action Oriented */}
@@ -369,6 +496,9 @@ export default function WellnessScreen() {
           </View>
         </View>
       )}
+
+      {/* Tag-based Activity Insights */}
+      <TagInsights />
     </ScrollView>
 
     {/* Recommendations Modal */}
@@ -1118,5 +1248,25 @@ const styles = StyleSheet.create({
     color: '#64748b',
     textAlign: 'center',
     lineHeight: 20,
+  },
+
+  // Reset button styles
+  resetButton: {
+    backgroundColor: '#dc2626',
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  resetButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  resetDescription: {
+    fontSize: 13,
+    color: '#64748b',
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });

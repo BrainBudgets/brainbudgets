@@ -14,7 +14,6 @@ import { getWellnessEmojiStatus } from '../utils/emojiWellness';
 
 export default function EventScreen() {
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -28,7 +27,6 @@ export default function EventScreen() {
       console.log('Event created successfully:', data);
       console.log('🎯 Starting success handler flow...');
       setDescription('');
-      setCategory('');
       setIsLoading(false);
       
       // Force immediate refresh of the events list
@@ -57,6 +55,18 @@ export default function EventScreen() {
 
   const { data: pendingAssessments, refetch: refetchAssessments } = trpc.event.getPendingMicroAssessments.useQuery();
 
+  // Activity stats query - use activity signature for more granular tracking
+  const activitySignature = selectedEvent?.aiAnalysis?.activitySignature;
+  const activityType = selectedEvent?.aiAnalysis?.activityType;
+  const { data: activityStats, isLoading: activityStatsLoading } = trpc.event.getActivityStats.useQuery(
+    { 
+      activitySignature: activitySignature || undefined,
+      activityType: activityType || '', 
+      timeframe: 'all' 
+    },
+    { enabled: !!(activitySignature || activityType) }
+  );
+
   const respondToAssessmentMutation = trpc.event.respondToMicroAssessment.useMutation({
     onSuccess: () => {
       setCheckInModalVisible(false);
@@ -72,7 +82,7 @@ export default function EventScreen() {
   });
 
   const handleSubmit = () => {
-    console.log('handleSubmit called', { description, category });
+    console.log('handleSubmit called', { description });
     
     if (!description.trim()) {
       Alert.alert('Error', 'Please enter an event description');
@@ -83,7 +93,6 @@ export default function EventScreen() {
     setIsLoading(true);
     createEventMutation.mutate({
       description: description.trim(),
-      category: category.trim() || undefined,
       timestamp: new Date(),
     });
   };
@@ -102,6 +111,43 @@ export default function EventScreen() {
       hour: '2-digit',
       minute: '2-digit',
     });
+  };
+
+  const formatActivitySignature = (signature: string) => {
+    if (!signature) return '';
+    
+    const parts = signature.split('_');
+    
+    if (parts[0] === 'exercise') {
+      // Format: exercise_environment_intensity_duration
+      const [, environment, intensity, duration] = parts;
+      return `${capitalize(intensity)} intensity ${environment} ${duration === 'brief' ? 'session' : 'workout'}`;
+    } else if (parts[0] === 'work') {
+      // Format: work_environment_groupSize
+      const [, environment, groupSize] = parts;
+      return `${capitalize(environment)} ${formatGroupSize(groupSize)} work`;
+    } else if (parts[0] === 'social') {
+      // Format: social_relationshipType_groupSize
+      const [, relationshipType, groupSize] = parts;
+      return `${capitalize(relationshipType)} ${formatGroupSize(groupSize)} social activity`;
+    } else {
+      // General format: activityType_environment_groupSize
+      return parts.map(part => capitalize(part.replace('_', ' '))).join(' ');
+    }
+  };
+
+  const capitalize = (str: string) => {
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  };
+
+  const formatGroupSize = (groupSize: string) => {
+    const sizeMap: { [key: string]: string } = {
+      'solo': 'solo',
+      'pair': 'paired',
+      'small_group': 'small group',
+      'large_group': 'group'
+    };
+    return sizeMap[groupSize] || groupSize;
   };
 
   const openEventDetails = (event: any) => {
@@ -188,15 +234,6 @@ export default function EventScreen() {
           />
         </View>
 
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Category (optional)</Text>
-          <TextInput
-            style={styles.input}
-            value={category}
-            onChangeText={setCategory}
-            placeholder="e.g., exercise, work, social"
-          />
-        </View>
 
         <TouchableOpacity
           style={[styles.button, (isLoading || createEventMutation.isPending) && styles.buttonDisabled]}
@@ -322,6 +359,101 @@ export default function EventScreen() {
                     ))}
                   </View>
                 </View>
+              )}
+
+              {/* Activity Statistics */}
+              {(activityType || activitySignature) && (
+                <>
+                  <View style={styles.sectionDivider} />
+                  <Text style={styles.sectionTitle}>📊 Activity Statistics</Text>
+                  
+                  {activityStatsLoading ? (
+                    <View style={styles.detailSection}>
+                      <Text style={styles.detailValue}>Loading activity stats...</Text>
+                    </View>
+                  ) : activityStats ? (
+                    <>
+                      <View style={styles.detailSection}>
+                        <Text style={styles.detailLabel}>Activity Type</Text>
+                        <Text style={[styles.detailValue, styles.activityTypeText]}>{activityType}</Text>
+                      </View>
+                      
+                      {activitySignature && activitySignature !== activityType && (
+                        <View style={styles.detailSection}>
+                          <Text style={styles.detailLabel}>Activity Pattern</Text>
+                          <Text style={[styles.detailValue, styles.activitySignatureText]}>
+                            {formatActivitySignature(activitySignature)}
+                          </Text>
+                          <Text style={styles.activitySignatureHelp}>
+                            This specific pattern is tracked separately for micro-assessment triggers
+                          </Text>
+                        </View>
+                      )}
+                      
+                      <View style={styles.detailSection}>
+                        <Text style={styles.detailLabel}>Times Logged</Text>
+                        <Text style={styles.detailValue}>
+                          {activityStats.totalCount} time{activityStats.totalCount !== 1 ? 's' : ''}
+                          {activityStats.totalCount <= 3 && (
+                            <Text style={styles.newActivityBadge}> • New Activity!</Text>
+                          )}
+                        </Text>
+                      </View>
+
+                      {/* Simple Calendar View - Last 30 days */}
+                      {Object.keys(activityStats.eventsByDate).length > 1 && (
+                        <View style={styles.detailSection}>
+                          <Text style={styles.detailLabel}>Recent Activity Pattern</Text>
+                          <View style={styles.calendarGrid}>
+                            {(() => {
+                              const today = new Date();
+                              const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+                              const days = [];
+                              
+                              for (let d = new Date(thirtyDaysAgo); d <= today; d.setDate(d.getDate() + 1)) {
+                                const dateKey = d.toISOString().split('T')[0];
+                                const count = activityStats.eventsByDate[dateKey] || 0;
+                                days.push(
+                                  <View 
+                                    key={dateKey} 
+                                    style={[
+                                      styles.calendarDay,
+                                      count > 0 ? styles.calendarDayActive : styles.calendarDayInactive
+                                    ]}
+                                  >
+                                    {count > 1 && <Text style={styles.calendarDayCount}>{count}</Text>}
+                                  </View>
+                                );
+                              }
+                              
+                              return days;
+                            })()}
+                          </View>
+                          <Text style={styles.calendarLegend}>
+                            Past 30 days • Darker = activity logged
+                          </Text>
+                        </View>
+                      )}
+
+                      {/* Recent Events Summary */}
+                      {activityStats.recentEvents && activityStats.recentEvents.length > 1 && (
+                        <View style={styles.detailSection}>
+                          <Text style={styles.detailLabel}>Recent Sessions</Text>
+                          {activityStats.recentEvents.slice(0, 3).map((event, index) => (
+                            <Text key={event.id} style={styles.recentEventText}>
+                              {index + 1}. {new Date(event.timestamp).toLocaleDateString()} - {event.description.substring(0, 40)}{event.description.length > 40 ? '...' : ''}
+                            </Text>
+                          ))}
+                          {activityStats.recentEvents.length > 3 && (
+                            <Text style={styles.moreEventsText}>
+                              + {activityStats.recentEvents.length - 3} more sessions
+                            </Text>
+                          )}
+                        </View>
+                      )}
+                    </>
+                  ) : null}
+                </>
               )}
 
               {/* AI Analysis Results */}
@@ -1311,5 +1443,69 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: '600',
+  },
+  
+  // Activity Statistics Styles
+  activityTypeText: {
+    fontWeight: '600',
+    color: '#007AFF',
+  },
+  activitySignatureText: {
+    fontWeight: '500',
+    color: '#34C759',
+  },
+  activitySignatureHelp: {
+    fontSize: 12,
+    color: '#666',
+    fontStyle: 'italic',
+    marginTop: 4,
+    lineHeight: 16,
+  },
+  newActivityBadge: {
+    color: '#4CAF50',
+    fontWeight: '600',
+    fontSize: 12,
+  },
+  calendarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  calendarDay: {
+    width: 12,
+    height: 12,
+    margin: 1,
+    borderRadius: 2,
+  },
+  calendarDayActive: {
+    backgroundColor: '#007AFF',
+  },
+  calendarDayInactive: {
+    backgroundColor: '#e0e0e0',
+  },
+  calendarDayCount: {
+    fontSize: 8,
+    color: 'white',
+    textAlign: 'center',
+    lineHeight: 12,
+    fontWeight: 'bold',
+  },
+  calendarLegend: {
+    fontSize: 12,
+    color: '#666',
+    fontStyle: 'italic',
+  },
+  recentEventText: {
+    fontSize: 13,
+    color: '#666',
+    marginBottom: 2,
+    lineHeight: 16,
+  },
+  moreEventsText: {
+    fontSize: 12,
+    color: '#999',
+    fontStyle: 'italic',
+    marginTop: 4,
   },
 });

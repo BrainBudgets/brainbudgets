@@ -124,4 +124,32 @@ export const wellnessRouter = router({
       console.log('Returning transformed responses:', transformed.length);
       return transformed;
     }),
+
+  resetWellnessValues: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      console.log('🔄 Resetting wellness values to 50 for user:', ctx.user.id);
+      
+      // Reset the user's wellness state to baseline (50 for all values)
+      const resetValues = {
+        mood: 50,
+        energy: 50, 
+        focus: 50,
+        connection: 50,
+        balance: 50
+      };
+
+      const wellnessState = await ctx.prisma.userWellnessState.upsert({
+        where: { userId: ctx.user.id },
+        create: {
+          userId: ctx.user.id,
+          ...resetValues,
+        },
+        update: {
+          ...resetValues,
+        },
+      });
+
+      console.log('✅ Wellness values reset successfully:', resetValues);
+      return { success: true, wellnessState };
+    }),
 });

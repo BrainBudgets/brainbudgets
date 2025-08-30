@@ -558,3 +558,27 @@ model ClinicalAssessmentCompletion {
   @@index([userId, assessmentType])
   @@index([completedAt])
 }
+
+// AI Analysis Cache - Prevents duplicate API calls for similar event descriptions
+model AIAnalysisCache {
+  id          String    @id @default(cuid())
+  
+  // Cache key - normalized event description for lookup
+  cacheKey    String    @unique
+  
+  // Analysis results
+  analysis    Json      // Full AI analysis result
+  confidence  Float     // AI confidence score
+  version     Int       // AI analysis version used
+  
+  // Usage tracking
+  hitCount    Int       @default(1)  // How many times this cache entry was used
+  lastUsed    DateTime  @default(now())
+  
+  // Cache management
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([cacheKey])
+  @@index([lastUsed])
+}

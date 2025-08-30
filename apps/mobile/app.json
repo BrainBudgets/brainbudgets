@@ -11,7 +11,10 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mentalhealth.app",
-      "jsEngine": "jsc"
+      "jsEngine": "jsc",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.mentalhealth.app",
@@ -26,6 +29,12 @@
     "developmentClient": {
       "silentLaunch": false
     },
-    "jsEngine": "jsc"
+    "jsEngine": "jsc",
+    "extra": {
+      "eas": {
+        "projectId": "38e905c0-a850-4687-aad5-56816be7adb1"
+      }
+    },
+    "owner": "brainbudgets"
   }
 }

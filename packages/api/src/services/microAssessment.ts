@@ -43,8 +43,9 @@ export class MicroAssessmentService {
     }
 
     // 3. Check frequency caps for non-crisis triggers
-    const canAsk = await this.canAskQuestion(profile);
-    console.log('⏰ Can ask question:', canAsk);
+    // TEMPORARILY DISABLED - Remove caps during development
+    const canAsk = true; // await this.canAskQuestion(profile);
+    console.log('⏰ Can ask question (caps disabled for development):', canAsk);
     if (!canAsk) {
       return { shouldTrigger: false, reason: 'frequency_cap_exceeded' };
     }
@@ -186,18 +187,23 @@ export class MicroAssessmentService {
       return { shouldTrigger: false };
     }
 
-    // Count how many times user has done this activity
+    // Create a more granular activity signature for better differentiation
+    const activitySignature = this.createActivitySignature(aiAnalysis);
+    console.log('   - Activity signature:', activitySignature);
+
+    // Count how many times user has done this specific activity signature
     const activityCount = await prisma.event.count({
       where: {
         userId,
+        // Use raw SQL to query the JSONB signature we'll store
         aiAnalysis: {
-          path: ['activityType'],
-          equals: aiAnalysis.activityType
+          path: ['activitySignature'],
+          equals: activitySignature
         }
       }
     });
 
-    console.log(`   📊 Activity count for "${aiAnalysis.activityType}": ${activityCount}`);
+    console.log(`   📊 Activity count for signature "${activitySignature}": ${activityCount}`);
 
     // Ask question for first 2-3 occurrences of new activities
     if (activityCount <= 3) {
@@ -209,13 +215,47 @@ export class MicroAssessmentService {
         questionId: question?.id,
         triggerType: 'new_activity',
         priority: 2,
-        reason: `new_activity_occurrence_${activityCount}`,
+        reason: `new_activity_occurrence_${activityCount}_signature_${activitySignature}`,
         scheduledFor: new Date() // IMMEDIATE - show right after event submission
       };
     }
 
     console.log('   ❌ Activity count > 3, not triggering');
     return { shouldTrigger: false };
+  }
+
+  /**
+   * Creates a more granular activity signature by combining multiple AI analysis fields
+   * This prevents generic classifications like "exercise" from masking specific activities
+   */
+  private createActivitySignature(aiAnalysis: any): string {
+    const activityType = aiAnalysis.activityType || 'unknown';
+    const detailedAnalysis = aiAnalysis.detailedAnalysis || {};
+    
+    // Extract key differentiating factors
+    const environment = detailedAnalysis.environment || 'unknown';
+    const duration = detailedAnalysis.duration || 'unknown';
+    const groupSize = detailedAnalysis.groupSize || 'unknown';
+    
+    // For physical activities, include physical intensity to differentiate
+    const physicalIntensity = detailedAnalysis.intensityComponents?.physical || 0;
+    const physicalLevel = physicalIntensity >= 7 ? 'high' : physicalIntensity >= 4 ? 'moderate' : 'low';
+    
+    // Create signature based on activity type
+    if (activityType === 'exercise') {
+      // For exercise, differentiate by environment, intensity, and duration
+      return `exercise_${environment}_${physicalLevel}_${duration}`;
+    } else if (activityType === 'work') {
+      // For work, differentiate by environment and group dynamics
+      return `work_${environment}_${groupSize}`;
+    } else if (activityType === 'social') {
+      // For social, differentiate by relationship type and group size
+      const relationshipType = detailedAnalysis.relationshipType || 'unknown';
+      return `social_${relationshipType}_${groupSize}`;
+    } else {
+      // For other activities, use basic differentiation
+      return `${activityType}_${environment}_${groupSize}`;
+    }
   }
 
   private async checkHighImpactPrediction(userId: string, aiAnalysis?: any): Promise<MicroAssessmentTriggerResult> {
@@ -260,7 +300,7 @@ export class MicroAssessmentService {
         triggerType: 'random_sample',
         priority: 4,
         reason: 'population_baseline_sampling',
-        scheduledFor: new Date(Date.now() + 30 * 60 * 1000) // 30 minutes after activity
+        scheduledFor: new Date() // Immediate - random sampling should happen right after activity
       };
     }
 
@@ -292,7 +332,7 @@ export class MicroAssessmentService {
         triggerType: 'drift_detection',
         priority: 5,
         reason: `response_pattern_drift_${drift.toFixed(2)}`,
-        scheduledFor: new Date(Date.now() + 60 * 60 * 1000) // 1 hour after activity
+        scheduledFor: new Date() // Immediate - drift detection should happen right after activity
       };
     }
 
