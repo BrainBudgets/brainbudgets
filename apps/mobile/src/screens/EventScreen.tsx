@@ -293,7 +293,7 @@ export default function EventScreen() {
               <Text style={styles.eventDescription}>{event.description}</Text>
               <View style={styles.eventMeta}>
                 <Text style={styles.eventTime}>
-                  {formatTime(event.timestamp)}
+                  {formatTime(new Date(event.timestamp))}
                 </Text>
                 {event.category && (
                   <Text style={styles.eventCategory}>{event.category}</Text>
@@ -506,7 +506,7 @@ export default function EventScreen() {
                                   <Text style={styles.driverName}>{key.charAt(0).toUpperCase() + key.slice(1)}</Text>
                                   <View style={styles.driverBar}>
                                     <View style={[styles.driverBarFill, { width: `${(value as number) * 10}%` }]} />
-                                    <Text style={styles.driverValue}>{value}/10</Text>
+                                    <Text style={styles.driverValue}>{String(value)}/10</Text>
                                   </View>
                                 </View>
                               ));
@@ -647,7 +647,7 @@ export default function EventScreen() {
                                           styles.finalImpactScore,
                                           { color: (score as number) >= 0 ? '#4CAF50' : '#F44336' }
                                         ]}>
-                                          {(score as number) >= 0 ? '+' : ''}{score}
+                                          {(score as number) >= 0 ? '+' : ''}{String(score)}
                                         </Text>
                                         <Text style={styles.impactDirection}>
                                           {(score as number) > 3 ? '⬆️' : (score as number) < -3 ? '⬇️' : '➡️'}
@@ -791,13 +791,13 @@ export default function EventScreen() {
                 <TouchableOpacity
                   style={[
                     styles.submitButton,
-                    (!checkInResponse || respondToAssessmentMutation.isLoading) && styles.submitButtonDisabled
+                    (!checkInResponse || respondToAssessmentMutation.isPending) && styles.submitButtonDisabled
                   ]}
                   onPress={submitCheckInResponse}
-                  disabled={!checkInResponse || respondToAssessmentMutation.isLoading}
+                  disabled={!checkInResponse || respondToAssessmentMutation.isPending}
                 >
                   <Text style={styles.submitButtonText}>
-                    {respondToAssessmentMutation.isLoading ? 'Submitting...' : 'Submit Response'}
+                    {respondToAssessmentMutation.isPending ? 'Submitting...' : 'Submit Response'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1052,13 +1052,6 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: '#e0e0e0',
     marginVertical: 20,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 16,
-    textAlign: 'center',
   },
   insightText: {
     fontSize: 15,

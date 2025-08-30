@@ -1,6 +1,6 @@
-# Mental Health App
+# BrainBudgets
 
-A comprehensive mental health platform with mobile app for patients and web portals for therapists and organizations.
+A comprehensive wellness tracking platform with mobile app for users and web portals for therapists and organizations.
 
 ## Architecture
 
@@ -12,12 +12,12 @@ This monorepo uses Turborepo to manage multiple apps and shared packages:
 - **admin-portal**: Next.js web app for organizations
 
 ### Packages
-- **@mental-health/ui**: Shared UI components
-- **@mental-health/api**: tRPC API router and endpoints
-- **@mental-health/database**: Prisma database client and schema
-- **@mental-health/types**: Shared TypeScript types
-- **@mental-health/auth**: NextAuth configuration
-- **@mental-health/config**: Shared ESLint configuration
+- **@brainbudgets/ui**: Shared UI components
+- **@brainbudgets/api**: tRPC API router and endpoints
+- **@brainbudgets/database**: Prisma database client and schema
+- **@brainbudgets/types**: Shared TypeScript types
+- **@brainbudgets/auth**: NextAuth configuration
+- **@brainbudgets/config**: Shared ESLint configuration
 
 ## Getting Started
 
@@ -36,7 +36,7 @@ npm install
 Create a `.env` file in the root with:
 
 ```env
-DATABASE_URL="postgresql://user:password@localhost:5432/mental_health"
+DATABASE_URL="postgresql://user:password@localhost:5432/brainbudgets"
 NEXTAUTH_SECRET="your-secret-key"
 NEXTAUTH_URL="http://localhost:3001"
 ```
@@ -45,13 +45,13 @@ NEXTAUTH_URL="http://localhost:3001"
 
 ```bash
 # Generate Prisma client
-npm run db:generate -w @mental-health/database
+npm run db:generate -w @brainbudgets/database
 
 # Push schema to database
-npm run db:push -w @mental-health/database
+npm run db:push -w @brainbudgets/database
 
 # Run migrations
-npm run db:migrate -w @mental-health/database
+npm run db:migrate -w @brainbudgets/database
 ```
 
 ### Development
@@ -66,13 +66,13 @@ Run specific apps:
 
 ```bash
 # Mobile app
-npm run dev -w @mental-health/mobile
+npm run dev -w @brainbudgets/mobile
 
 # Therapist portal
-npm run dev -w @mental-health/therapist-portal
+npm run dev -w @brainbudgets/therapist-portal
 
 # Admin portal  
-npm run dev -w @mental-health/admin-portal
+npm run dev -w @brainbudgets/admin-portal
 ```
 
 ### Build
@@ -119,7 +119,7 @@ npm run build
 ## Project Structure
 
 ```
-mental-health-app/
+brainbudgets/
 ├── apps/
 │   ├── mobile/           # React Native app
 │   ├── therapist-portal/ # Next.js therapist web app

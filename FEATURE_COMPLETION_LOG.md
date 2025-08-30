@@ -1,7 +1,7 @@
-# Mental Health App - Feature Completion Log
+# BrainBudgets - Feature Completion Log
 
 ## Overview
-This document tracks all completed features and improvements in the mental health wellness tracking application. The app is a comprehensive mental health platform with mobile, API server, and web portal components.
+This document tracks all completed features and improvements in the BrainBudgets wellness tracking application. The app is a comprehensive wellness platform with mobile, API server, and web portal components.
 
 **Last Updated:** January 2025  
 **Current Status:** MVP Complete - Production Ready

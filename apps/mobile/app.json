@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Mental Health App",
-    "slug": "mental-health-app",
+    "name": "BrainBudgets",
+    "slug": "brainbudgets",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -10,14 +10,14 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mentalhealth.app",
+      "bundleIdentifier": "com.brainbudgets.app",
       "jsEngine": "jsc",
       "config": {
         "usesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.mentalhealth.app",
+      "package": "com.brainbudgets.app",
       "jsEngine": "jsc"
     },
     "web": {

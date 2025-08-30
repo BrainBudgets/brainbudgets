@@ -89,6 +89,7 @@ function AppContent() {
   return (
     <>
       <Tab.Navigator
+        id={undefined}
         screenOptions={{
           tabBarActiveTintColor: '#007AFF',
           tabBarInactiveTintColor: '#999',

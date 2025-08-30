@@ -143,16 +143,25 @@ export default function WellnessScreen() {
 
   const handleResetWellnessValues = () => {
     console.log('🔧 Reset button clicked!');
-    const confirmed = confirm(
-      'Reset Wellness Values\n\nThis will reset all your wellness values (Mood, Energy, Focus, Connection, Balance) back to 50. This action is for testing purposes.\n\nContinue?'
+    Alert.alert(
+      'Reset Wellness Values',
+      'This will reset all your wellness values (Mood, Energy, Focus, Connection, Balance) back to 50. This action is for testing purposes.\n\nContinue?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+          onPress: () => console.log('🔧 Reset cancelled')
+        },
+        {
+          text: 'Reset',
+          style: 'destructive',
+          onPress: () => {
+            console.log('🔧 Reset confirmed - calling mutation');
+            resetWellnessMutation.mutate();
+          }
+        }
+      ]
     );
-    
-    if (confirmed) {
-      console.log('🔧 Reset confirmed - calling mutation');
-      resetWellnessMutation.mutate();
-    } else {
-      console.log('🔧 Reset cancelled');
-    }
   };
 
   if (!wellnessState) {
@@ -165,14 +174,14 @@ export default function WellnessScreen() {
 
   // Get previous day's wellness for momentum calculation
   const previousState = history && history.length > 1 ? {
-    energy: history[history.length - 2]?.wellnessImpact?.energy || wellnessState.energy,
-    mood: history[history.length - 2]?.wellnessImpact?.mood || wellnessState.mood,
-    focus: history[history.length - 2]?.wellnessImpact?.focus || wellnessState.focus,
-    connection: history[history.length - 2]?.wellnessImpact?.connection || wellnessState.connection,
-    balance: history[history.length - 2]?.wellnessImpact?.balance || wellnessState.balance,
+    energy: (history[history.length - 2]?.wellnessImpact as any)?.energy || wellnessState.energy,
+    mood: (history[history.length - 2]?.wellnessImpact as any)?.mood || wellnessState.mood,
+    focus: (history[history.length - 2]?.wellnessImpact as any)?.focus || wellnessState.focus,
+    connection: (history[history.length - 2]?.wellnessImpact as any)?.connection || wellnessState.connection,
+    balance: (history[history.length - 2]?.wellnessImpact as any)?.balance || wellnessState.balance,
   } : undefined;
 
-  const emojiState: EmojiWellnessState = getEmojiWellnessState(wellnessState, previousState);
+  const emojiState: EmojiWellnessState = getEmojiWellnessState(wellnessState as any, previousState);
 
   const handleFocusAreaClick = (categoryName: string) => {
     const category = categoryName.toLowerCase();
@@ -395,10 +404,10 @@ export default function WellnessScreen() {
         <TouchableOpacity
           style={styles.resetButton}
           onPress={handleResetWellnessValues}
-          disabled={resetWellnessMutation.isLoading}
+          disabled={resetWellnessMutation.isPending}
         >
           <Text style={styles.resetButtonText}>
-            {resetWellnessMutation.isLoading ? 'Resetting...' : 'Reset All Values to 50'}
+            {resetWellnessMutation.isPending ? 'Resetting...' : 'Reset All Values to 50'}
           </Text>
         </TouchableOpacity>
         <Text style={styles.resetDescription}>

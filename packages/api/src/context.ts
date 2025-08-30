@@ -1,5 +1,5 @@
-import { prisma } from "@mental-health/database";
-import { type User } from "@mental-health/types";
+import { prisma } from "@brainbudgets/database";
+import { type User } from "@brainbudgets/types";
 import type { inferAsyncReturnType } from "@trpc/server";
 import type { CreateNextContextOptions } from "@trpc/server/adapters/next";
 

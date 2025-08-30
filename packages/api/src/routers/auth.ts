@@ -2,7 +2,7 @@ import { z } from "zod";
 import * as bcrypt from "bcryptjs";
 import { TRPCError } from "@trpc/server";
 import { router, publicProcedure, protectedProcedure } from "../trpc";
-import { UserRole } from "@mental-health/database";
+import { UserRole } from "@brainbudgets/database";
 
 export const authRouter = router({
   register: publicProcedure

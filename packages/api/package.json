@@ -1,5 +1,5 @@
 {
-  "name": "@mental-health/api",
+  "name": "@brainbudgets/api",
   "version": "1.0.0",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -13,8 +13,8 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@mental-health/database": "*",
-    "@mental-health/types": "*",
+    "@brainbudgets/database": "*",
+    "@brainbudgets/types": "*",
     "@trpc/server": "^11.0.0-rc.688",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",

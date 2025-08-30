@@ -1,6 +1,6 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { prisma, UserRole } from "@mental-health/database";
+import { prisma, UserRole } from "@brainbudgets/database";
 import * as bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {

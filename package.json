@@ -1,5 +1,5 @@
 {
-  "name": "mental-health-app",
+  "name": "brainbudgets",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -10,10 +10,10 @@
     "clean": "turbo clean",
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
     "setup:db": "node scripts/setup-database.js",
-    "db:generate": "npm run db:generate -w @mental-health/database",
-    "db:push": "npm run db:push -w @mental-health/database",
-    "db:migrate": "npm run db:migrate -w @mental-health/database",
-    "db:studio": "npm run db:studio -w @mental-health/database"
+    "db:generate": "npm run db:generate -w @brainbudgets/database",
+    "db:push": "npm run db:push -w @brainbudgets/database",
+    "db:migrate": "npm run db:migrate -w @brainbudgets/database",
+    "db:studio": "npm run db:studio -w @brainbudgets/database"
   },
   "devDependencies": {
     "@types/node": "^22.10.5",

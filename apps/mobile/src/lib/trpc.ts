@@ -1,6 +1,6 @@
 import { createTRPCReact } from '@trpc/react-query';
 import { createTRPCClient, httpBatchLink } from '@trpc/client';
-import type { AppRouter } from '@mental-health/api';
+import type { AppRouter } from '@brainbudgets/api';
 // import SuperJSON from 'superjson';
 
 export const trpc = createTRPCReact<AppRouter>();

@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@mental-health/ui";
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@brainbudgets/ui";
 
 export default function Home() {
   return (

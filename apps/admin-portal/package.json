@@ -1,5 +1,5 @@
 {
-  "name": "@mental-health/admin-portal",
+  "name": "@brainbudgets/admin-portal",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -10,10 +10,10 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@mental-health/ui": "*",
-    "@mental-health/types": "*",
-    "@mental-health/api": "*",
-    "@mental-health/auth": "*",
+    "@brainbudgets/ui": "*",
+    "@brainbudgets/types": "*",
+    "@brainbudgets/api": "*",
+    "@brainbudgets/auth": "*",
     "@tanstack/react-query": "^5.64.0",
     "@trpc/client": "^11.0.0-rc.688",
     "@trpc/next": "^11.0.0-rc.688",

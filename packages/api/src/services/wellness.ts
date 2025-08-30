@@ -1,4 +1,4 @@
-import { PrismaClient } from '@mental-health/database';
+import { PrismaClient } from '@brainbudgets/database';
 import { EventAnalysis } from './openai';
 import { AIAnalysisCacheService } from './aiAnalysisCache';
 

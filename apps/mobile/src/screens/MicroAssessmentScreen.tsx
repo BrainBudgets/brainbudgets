@@ -63,7 +63,7 @@ export function MicroAssessmentScreen() {
 
   useEffect(() => {
     if (assessments) {
-      setPendingAssessments(assessments);
+      setPendingAssessments(assessments as any);
       // Auto-show highest priority assessment only on initial load
       // Don't auto-show if user has manually closed the modal
       if (assessments.length > 0 && !showModal && !currentAssessment) {
@@ -72,7 +72,7 @@ export function MicroAssessmentScreen() {
         );
         // Only auto-show if it's a high priority (1-2) assessment
         if (highestPriority.priority <= 2) {
-          setCurrentAssessment(highestPriority);
+          setCurrentAssessment(highestPriority as any);
           setShowModal(true);
         }
       }
@@ -377,10 +377,10 @@ export function MicroAssessmentScreen() {
                     selectedResponse === null && styles.submitButtonDisabled
                   ]}
                   onPress={handleSubmitResponse}
-                  disabled={selectedResponse === null || respondMutation.isLoading}
+                  disabled={selectedResponse === null || respondMutation.isPending}
                 >
                   <Text style={styles.submitButtonText}>
-                    {respondMutation.isLoading ? 'Submitting...' : 'Submit Response'}
+                    {respondMutation.isPending ? 'Submitting...' : 'Submit Response'}
                   </Text>
                 </TouchableOpacity>
               </>

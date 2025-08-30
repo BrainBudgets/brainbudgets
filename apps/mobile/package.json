@@ -1,5 +1,5 @@
 {
-  "name": "@mental-health/mobile",
+  "name": "@brainbudgets/mobile",
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
@@ -13,9 +13,9 @@
   },
   "dependencies": {
     "@expo/metro-runtime": "~5.0.4",
-    "@mental-health/api": "*",
-    "@mental-health/types": "*",
-    "@mental-health/ui": "*",
+    "@brainbudgets/api": "*",
+    "@brainbudgets/types": "*",
+    "@brainbudgets/ui": "*",
     "@react-native-async-storage/async-storage": "2.1.2",
     "@react-navigation/bottom-tabs": "^7.4.6",
     "@react-navigation/native": "^7.0.14",

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Prisma } from "@mental-health/database";
+import { Prisma } from "@brainbudgets/database";
 import { router, protectedProcedure } from "../trpc";
 import { TRPCError } from "@trpc/server";
 import { WellnessService } from "../services/wellness";

@@ -1,6 +1,6 @@
 # Port Reference Guide
 
-This document tracks all ports used in the mental health app to prevent conflicts.
+This document tracks all ports used in the BrainBudgets app to prevent conflicts.
 
 ## Reserved Ports
 

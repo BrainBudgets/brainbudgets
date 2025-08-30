@@ -1,5 +1,5 @@
 import "next-auth";
-import { UserRole } from "@mental-health/database";
+import { UserRole } from "@brainbudgets/database";
 
 declare module "next-auth" {
   interface User {

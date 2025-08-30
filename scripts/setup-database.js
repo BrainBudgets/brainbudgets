@@ -66,9 +66,9 @@ NODE_ENV="development"`;
     console.log('\n✅ Database setup complete!');
     console.log('\nYou can now run:');
     console.log('  npm run dev - to start all applications');
-    console.log('  npm run dev -w @mental-health/mobile - to start the mobile app');
-    console.log('  npm run dev -w @mental-health/therapist-portal - to start the therapist portal');
-    console.log('  npm run dev -w @mental-health/admin-portal - to start the admin portal');
+    console.log('  npm run dev -w @brainbudgets/mobile - to start the mobile app');
+    console.log('  npm run dev -w @brainbudgets/therapist-portal - to start the therapist portal');
+    console.log('  npm run dev -w @brainbudgets/admin-portal - to start the admin portal');
     
   } catch (error) {
     console.error('\n❌ Database setup failed:', error.message);

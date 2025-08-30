@@ -17,7 +17,7 @@ function TestScreen() {
 export default function MinimalApp() {
   return (
     <NavigationContainer>
-      <Tab.Navigator>
+      <Tab.Navigator id={undefined}>
         <Tab.Screen
           name="Test"
           component={TestScreen}

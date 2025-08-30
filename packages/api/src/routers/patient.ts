@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "../trpc";
 import { TRPCError } from "@trpc/server";
-import { AssessmentType } from "@mental-health/database";
+import { AssessmentType } from "@brainbudgets/database";
 
 export const patientRouter = router({
   createMoodEntry: protectedProcedure

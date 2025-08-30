@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { router, therapistProcedure } from "../trpc";
-import { AppointmentStatus } from "@mental-health/database";
+import { AppointmentStatus } from "@brainbudgets/database";
 
 export const therapistRouter = router({
   getPatients: therapistProcedure.query(async ({ ctx }) => {

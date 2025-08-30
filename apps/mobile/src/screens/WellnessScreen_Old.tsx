@@ -652,22 +652,8 @@ const styles = StyleSheet.create({
   trendsSummary: {
     gap: 8,
   },
-  trendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    backgroundColor: 'white',
-    borderRadius: 8,
-    gap: 12,
-  },
   trendEmoji: {
     fontSize: 16,
-  },
-  trendCategory: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#333',
   },
   trendStatus: {
     fontSize: 14,

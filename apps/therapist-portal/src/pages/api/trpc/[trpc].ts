@@ -1,5 +1,5 @@
 import { createNextApiHandler } from "@trpc/server/adapters/next";
-import { appRouter, createContext } from "@mental-health/api";
+import { appRouter, createContext } from "@brainbudgets/api";
 import { NextApiRequest, NextApiResponse } from "next";
 
 // Enable CORS for the mobile app
@@ -18,8 +18,6 @@ function enableCors(req: NextApiRequest, res: NextApiResponse) {
 const handler = createNextApiHandler({
   router: appRouter,
   createContext,
-  // Temporarily remove transformer to avoid ESM/CommonJS issues
-  transformer: undefined,
   onError:
     process.env.NODE_ENV === "development"
       ? ({ path, error }) => {
